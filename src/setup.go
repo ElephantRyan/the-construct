@@ -508,6 +508,8 @@ func cmdSetupApply(a Args) error {
 		return err
 	}
 	applied, failed := 0, 0
+	batchApplying = true
+	defer func() { batchApplying = false }()
 	for _, p := range sortedPlan(selected) {
 		if err := decideProposal(p.ID, true, relayed); err != nil {
 			failed++
@@ -544,6 +546,9 @@ func cmdSetupApply(a Args) error {
 		return err
 	}
 	fmt.Printf("\nSetup %s: %d applied, %d failed (still pending), %d rejected.\n", b.ID, applied, failed, rejected)
+	if applied > 0 {
+		fmt.Println(restartHint)
+	}
 	fmt.Println("Next steps:")
 	fmt.Println("  - Optional, only for --attachable workers: trust each pod once (construct fields init prints the commands).")
 	fmt.Println("  - Start Operator: operator")

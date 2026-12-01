@@ -456,6 +456,11 @@ func dropDraft(p *Proposal) {
 	}
 }
 
+// batchApplying suppresses the per-item restart hint while setup apply prints it once.
+var batchApplying bool
+
+const restartHint = "New lanes and reviews pick this up now; Operator needs a restart for its own prompt."
+
 // decideProposal approves (applies) or rejects a pending proposal on the human's say-so.
 func decideProposal(id string, approve bool, relayed string) error {
 	return withLock(func() error {
@@ -485,8 +490,8 @@ func decideProposal(id string, approve bool, relayed string) error {
 			event, verb = "proposal.rejected", "Rejected"
 		}
 		fmt.Printf("%s %s: %s\n", verb, id, describeProposal(p))
-		if approve {
-			fmt.Println("New lanes and reviews pick this up now; Operator needs a restart for its own prompt.")
+		if approve && !batchApplying {
+			fmt.Println(restartHint)
 		}
 		return appendEvent(event, map[string]any{"id": id, "kind": p.Kind, "relayed": relayed != ""})
 	})
