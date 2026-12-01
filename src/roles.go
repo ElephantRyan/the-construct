@@ -9,6 +9,9 @@ func inWorker() bool     { return os.Getenv("CONSTRUCT_LANE") != "" }
 func isOperator() bool   { return os.Getenv("CONSTRUCT_ROLE") == "operator" }
 func workerLane() string { return os.Getenv("CONSTRUCT_LANE") }
 
+// inAgent is true inside any Construct-launched session (worker, Operator, setup agent).
+func inAgent() bool { return inWorker() || os.Getenv("CONSTRUCT_ROLE") != "" }
+
 func refuseInWorker(what string) error {
 	if inWorker() {
 		return errors.New(what + " is not for workers; ask Operator instead (construct ask)")
@@ -18,7 +21,7 @@ func refuseInWorker(what string) error {
 
 // requireHuman refuses inside any Construct session.
 func requireHuman(what string) error {
-	if inWorker() || isOperator() {
+	if inAgent() {
 		return errors.New(what + " is for the human only")
 	}
 	return nil
@@ -26,7 +29,7 @@ func requireHuman(what string) error {
 
 // requireHumanOrRelayed allows Operator only when it records the human's exact words.
 func requireHumanOrRelayed(what string, a Args) (string, error) {
-	if inWorker() {
+	if inWorker() || (inAgent() && !isOperator()) {
 		return "", errors.New(what + " is for the human only")
 	}
 	if isOperator() {

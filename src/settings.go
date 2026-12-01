@@ -14,7 +14,7 @@ import (
 var repoNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
 var plainSettingKeys = []string{"user", "branch_prefix", "branch_format", "pr_format", "house_style", "knowledge", "workspace_md",
-	"domain_note", "writable.add", "writable.rm", "model.<role>", "skills.<role>", "checks.<repo>", "repo.<name>", "pods"}
+	"domain_note", "headroom", "writable.add", "writable.rm", "model.<role>", "skills.<role>", "checks.<repo>", "repo.<name>", "pods"}
 
 func settingKeysHelp() string { return strings.Join(plainSettingKeys, ", ") }
 
@@ -38,6 +38,14 @@ func currentSetting(key string) string {
 		return c.WorkspaceMD
 	case key == "domain_note":
 		return c.DomainNote
+	case key == "headroom":
+		if c.Headroom == nil {
+			return ""
+		}
+		if *c.Headroom {
+			return "on"
+		}
+		return "off"
 	case key == "writable.add" || key == "writable.rm":
 		return strings.Join(c.OperatorWrites, ", ")
 	case strings.HasPrefix(key, "model."):
@@ -98,6 +106,19 @@ func setConfigField(c *Config, key, value string, pendingRepos map[string]bool) 
 		return pathKey(&c.WorkspaceMD)
 	case key == "domain_note":
 		c.DomainNote = value
+	case key == "headroom":
+		switch strings.ToLower(value) {
+		case "":
+			c.Headroom = nil
+		case "on", "true", "1":
+			v := true
+			c.Headroom = &v
+		case "off", "false", "0":
+			v := false
+			c.Headroom = &v
+		default:
+			return errors.New("headroom is on, off, or empty to detect")
+		}
 	case key == "writable.add":
 		p, err := checkWritableDir(value)
 		if err != nil {
