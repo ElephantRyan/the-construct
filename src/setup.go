@@ -137,7 +137,9 @@ func printInventory(w io.Writer, inv Inventory) {
 		for _, f := range byKind[k] {
 			switch {
 			case f.Kind == "repo":
-				fmt.Fprintf(w, "  %-14s %s  %v\n", f.Repo, f.Path, firstNonEmpty(fmt.Sprint(f.Data["origin"]), fmt.Sprint(f.Data["note"])))
+				origin, _ := f.Data["origin"].(string)
+				note, _ := f.Data["note"].(string)
+				fmt.Fprintf(w, "  %-14s %s  %s\n", f.Repo, f.Path, firstNonEmpty(origin, note))
 			case f.Path != "":
 				fmt.Fprintf(w, "  %-14s %s\n", f.Repo, f.Path)
 			default:

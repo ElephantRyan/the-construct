@@ -101,12 +101,7 @@ func TestOperatorWriteGuard(t *testing.T) {
 	if r := operatorWriteBlock(filepath.Join(homeDir(), "notes.md"), true); r != "" {
 		t.Fatalf("home note denied: %s", r)
 	}
-	notes := filepath.Join(root, "notes")
-	must(t, os.MkdirAll(notes, 0o755))
-	outside := normPath(filepath.Join(notes, "a.md"), "")
-	if inTemp(outside) {
-		t.Skip("test temp dir is the system temp dir, so 'outside home' can't be exercised here")
-	}
+	outside := filepath.VolumeName(root) + string(filepath.Separator) + filepath.Join("construct-test-notes", "a.md")
 	if r := operatorWriteBlock(outside, true); !strings.Contains(r, "writes only inside") {
 		t.Fatalf("outside: %q", r)
 	}
