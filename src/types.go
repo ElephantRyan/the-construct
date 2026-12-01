@@ -115,6 +115,7 @@ type Proposal struct {
 	Relayed   string   `json:"relayed,omitempty"`
 	Source    string   `json:"source,omitempty"`
 	Batch     string   `json:"batch,omitempty"`
+	Repo      string   `json:"repo,omitempty"` // conventions and standards: "" applies to every repo
 }
 
 func (l *Lane) inFlight() bool { return l.State != "done" && l.State != "abandoned" }

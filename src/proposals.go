@@ -103,7 +103,11 @@ func buildProposal(kind string, a Args, batch string, pendingRepos map[string]bo
 				return nil, nil, fmt.Errorf("unknown role %q (everyone, reviewers, %s)", r, strings.Join(allRoles(), ", "))
 			}
 		}
-		p.Value, p.Roles = strings.TrimPrefix(line, "- "), roles
+		repo, err := scopeRepo(a.Get("repo"), pendingRepos)
+		if err != nil {
+			return nil, nil, err
+		}
+		p.Value, p.Roles, p.Repo = strings.TrimPrefix(line, "- "), roles, repo
 		return p, nil, nil
 	case "skill":
 		return buildSkillProposal(p, a)
@@ -114,10 +118,25 @@ func buildProposal(kind string, a Args, batch string, pendingRepos map[string]bo
 		if title == "" || rule == "" {
 			return nil, nil, errors.New(`a standard needs --title "…" and --rule "…"`)
 		}
-		p.Key, p.Value, p.Before = title, rule, a.Get("why-rule")
+		repo, err := scopeRepo(a.Get("repo"), pendingRepos)
+		if err != nil {
+			return nil, nil, err
+		}
+		p.Key, p.Value, p.Before, p.Repo = title, rule, a.Get("why-rule"), repo
 		return p, nil, nil
 	}
 	return nil, nil, errors.New("propose setting|convention|skill|role …")
+}
+
+// scopeRepo validates an optional --repo scope against repos.conf and the batch's pending repos.
+func scopeRepo(repo string, pendingRepos map[string]bool) (string, error) {
+	if repo == "" || pendingRepos[repo] {
+		return repo, nil
+	}
+	if _, err := repoPath(repo); err != nil {
+		return "", err
+	}
+	return repo, nil
 }
 
 func buildSkillProposal(p *Proposal, a Args) (*Proposal, func(string) error, error) {
@@ -291,7 +310,7 @@ func describeProposal(p *Proposal) string {
 	case "setting":
 		return fmt.Sprintf("setting %s = %q (was %q)", p.Key, p.Value, p.Before)
 	case "convention":
-		return fmt.Sprintf("convention for %s: %s", strings.Join(p.Roles, ", "), p.Value)
+		return fmt.Sprintf("convention for %s%s: %s", strings.Join(p.Roles, ", "), inRepo(p.Repo), p.Value)
 	case "skill":
 		s := fmt.Sprintf("skill %s (%s)", p.Key, p.Before)
 		if len(p.Roles) > 0 {
@@ -304,9 +323,16 @@ func describeProposal(p *Proposal) string {
 	case "role":
 		return fmt.Sprintf("reviewer role %s (%s)", p.Key, p.Before)
 	case "standard":
-		return fmt.Sprintf("standard %q (propose): %s", p.Key, clip(p.Value, 80))
+		return fmt.Sprintf("standard %q (propose%s): %s", p.Key, inRepo(p.Repo), clip(p.Value, 80))
 	}
 	return p.Kind
+}
+
+func inRepo(repo string) string {
+	if repo == "" {
+		return ""
+	}
+	return " in " + repo
 }
 
 func loadProposal(id string) (*Proposal, error) {
@@ -323,7 +349,7 @@ func applyProposal(p *Proposal) error {
 	case "setting":
 		return applySetting(p.Key, p.Value)
 	case "convention":
-		return addConvention(p.Value, p.Roles)
+		return addConvention(p.Value, p.Roles, p.Repo)
 	case "skill":
 		return installSkill(p)
 	case "role":
@@ -340,7 +366,7 @@ func applyProposal(p *Proposal) error {
 		}
 		return atomicWrite(dst, data)
 	case "standard":
-		text, _ := appendStandard(readStandardsText(), p.Key, p.Value, p.Before, "propose")
+		text, _ := appendStandard(readStandardsText(), p.Key, p.Value, p.Before, "propose", p.Repo)
 		return atomicWrite(standardsPath(), []byte(text))
 	}
 	return fmt.Errorf("unknown proposal kind %q", p.Kind)
@@ -382,25 +408,29 @@ func installSkill(p *Proposal) error {
 	return saveConfig(&c)
 }
 
-// addConvention appends "- line" to each target section, creating the file or section if needed.
-func addConvention(line string, roles []string) error {
+// addConvention appends "- line" to each target section ("## role", or "## role @ repo" when scoped), creating the file or section if needed.
+func addConvention(line string, roles []string, repo string) error {
 	text := ""
 	if data, err := os.ReadFile(conventionsPath()); err == nil {
 		text = normalizeNewlines(string(data))
 	} else {
-		text = "# Conventions\n\nOne line each. `## everyone` applies to every agent, `## reviewers` to reviewers, `## <role>` to one role.\n"
+		text = "# Conventions\n\nOne line each. `## everyone` applies to every agent, `## reviewers` to reviewers, `## <role>` to one role.\nAdd ` @ <repo>` to a heading to limit it to lanes in that repo.\n"
 	}
 	for _, role := range roles {
+		heading := role
+		if repo != "" {
+			heading = role + " @ " + repo
+		}
 		lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
 		start := -1
 		for i, l := range lines {
-			if strings.TrimSpace(l) == "## "+role {
+			if strings.TrimSpace(l) == "## "+heading {
 				start = i
 				break
 			}
 		}
 		if start < 0 {
-			lines = append(lines, "", "## "+role, "- "+line)
+			lines = append(lines, "", "## "+heading, "- "+line)
 		} else {
 			end := len(lines)
 			for i := start + 1; i < len(lines); i++ {

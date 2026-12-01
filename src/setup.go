@@ -17,10 +17,11 @@ import (
 func init() {
 	register("setup", "setup [--agent [--root d]… [--model m]]   wizard: H, TTY only; --agent: any (not W)", cmdSetup)
 	register("setup scan", "setup scan [--root d]… [--json]   any", cmdSetupScan)
-	register("setup add", `setup add <setting|convention|skill|standard|role> … --from <src> --why "…"   setup agent, O, H (not W)`, cmdSetupAdd)
+	register("setup add", `setup add <setting|convention|skill|standard|role> … [--repo r] --from <src> --why "…" [--check]   setup agent, O, H (not W)`, cmdSetupAdd)
 	register("setup plan", "setup plan [--json]   any", cmdSetupPlan)
 	register("setup apply", `setup apply [--only p-N,…] [--except p-N,…] [--relayed "words"]   H, or O with --relayed`, cmdSetupApply)
 	boolFlags["agent"] = true
+	boolFlags["check"] = true
 }
 
 type SetupBatch struct {
@@ -178,7 +179,7 @@ func setupAgent(a Args) error {
 	if err != nil {
 		return err
 	}
-	prompt, err := renderRole("setup")
+	prompt, err := renderRole("setup", "")
 	if err != nil {
 		return err
 	}
@@ -308,6 +309,10 @@ func cmdSetupAdd(a Args) error {
 	}
 	for _, p := range items {
 		p.By, p.Why, p.Source = by, why, from
+		if a.Bool("check") {
+			fmt.Printf("Valid (not recorded): %s\n", describeProposal(p))
+			continue
+		}
 		if dup := findDuplicate(existing, p); dup != "" {
 			fmt.Printf("Already planned as %s\n", dup)
 			continue
@@ -345,7 +350,7 @@ func pendingRepos(batch string) (map[string]bool, error) {
 
 func findDuplicate(existing []Proposal, p *Proposal) string {
 	for _, e := range existing {
-		if e.State == "pending" && e.Kind == p.Kind && e.Key == p.Key && e.Value == p.Value &&
+		if e.State == "pending" && e.Kind == p.Kind && e.Key == p.Key && e.Value == p.Value && e.Repo == p.Repo &&
 			strings.Join(e.Roles, ",") == strings.Join(p.Roles, ",") && p.Kind != "skill" && p.Kind != "role" {
 			return e.ID
 		}

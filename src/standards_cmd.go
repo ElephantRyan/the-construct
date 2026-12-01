@@ -10,7 +10,7 @@ import (
 func init() {
 	register("standards", "standards | standards set OS-n <may-rule|propose|escalate>   list: any; set: H", cmdStandards)
 	register("gaps", `gaps | gaps add "…" [--lane l]   list: any; add: O/H`, cmdGaps)
-	register("promote", "promote <q|d|g-N> --title \"…\" --rule \"…\" [--why] [--authority] | promote <id> --skip | promote --title --rule   H", cmdPromote)
+	register("promote", "promote <q|d|g-N> --title \"…\" --rule \"…\" [--why] [--authority] [--repo r] | promote <id> --skip | promote --title --rule   H", cmdPromote)
 }
 
 func readStandardsText() string {
@@ -52,7 +52,7 @@ func cmdStandards(a Args) error {
 			section = s.Section
 			fmt.Printf("%s standards:\n", section)
 		}
-		fmt.Printf("  %-6s %-9s %s\n", s.ID, s.Authority, s.Title)
+		fmt.Printf("  %-6s %-9s %s%s\n", s.ID, s.Authority, s.Title, inRepo(s.Repo))
 	}
 	return nil
 }
@@ -186,7 +186,13 @@ func cmdPromote(a Args) error {
 		return errors.New("authority must be may-rule, propose or escalate")
 	}
 	return withLock(func() error {
-		text, id := appendStandard(readStandardsText(), title, rule, a.Get("why"), auth)
+		repo := a.Get("repo")
+		if repo != "" {
+			if _, err := repoPath(repo); err != nil {
+				return err
+			}
+		}
+		text, id := appendStandard(readStandardsText(), title, rule, a.Get("why"), auth, repo)
 		if src != "" {
 			if err := markStandard(src, id); err != nil {
 				return err

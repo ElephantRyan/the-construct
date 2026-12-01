@@ -90,7 +90,7 @@ func cmdReview(a Args) error {
 		return err
 	}
 	stat, _ := runGit(l.Pod, "diff", "--stat", base)
-	prompt, err := renderRole(with)
+	prompt, err := renderRole(with, l.Repo)
 	if err != nil {
 		return err
 	}
@@ -354,7 +354,7 @@ func cmdReviewJob(a Args) error {
 			return appendEvent("review.failed", map[string]any{"lane": name, "why": why})
 		})
 	}
-	prompt, err := renderRole("review-pr")
+	prompt, err := renderRole("review-pr", job.Repo)
 	if err != nil {
 		return finish(false, "", "", err.Error())
 	}

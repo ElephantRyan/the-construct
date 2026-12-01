@@ -189,7 +189,15 @@ func cmdAnswer(a Args) error {
 	if id == "" || text == "" {
 		return errors.New(`usage: answer <q-N> "answer" [--by who] [--cite X] [--relayed "words"]`)
 	}
-	author, err := resolveAuthor(isOperator(), a.Get("by"), a.Get("cite"), a.Get("relayed"), a.Has("relayed"))
+	var pre Question
+	if err := readRecord("questions", id, &pre); err != nil {
+		return fmt.Errorf("no question %s", id)
+	}
+	repo := ""
+	if l, err := loadLane(pre.Lane); err == nil {
+		repo = l.Repo
+	}
+	author, err := resolveAuthor(isOperator(), a.Get("by"), a.Get("cite"), a.Get("relayed"), a.Has("relayed"), repo)
 	if err != nil {
 		return err
 	}
@@ -243,14 +251,18 @@ func cmdDecide(a Args) error {
 			if d.FromLane == "" {
 				return errors.New("--local needs --from <lane>")
 			}
-			author, err := resolveAuthor(isOperator(), a.Get("by"), a.Get("cite"), a.Get("relayed"), a.Has("relayed"))
+			repo := ""
+			if l, err := loadLane(d.FromLane); err == nil {
+				repo = l.Repo
+			}
+			author, err := resolveAuthor(isOperator(), a.Get("by"), a.Get("cite"), a.Get("relayed"), a.Has("relayed"), repo)
 			if err != nil {
 				return err
 			}
 			d.By = author
 		}
 	} else {
-		author, err := resolveAuthor(isOperator(), a.Get("by"), a.Get("cite"), a.Get("relayed"), a.Has("relayed"))
+		author, err := resolveAuthor(isOperator(), a.Get("by"), a.Get("cite"), a.Get("relayed"), a.Has("relayed"), "")
 		if err != nil {
 			return err
 		}

@@ -380,7 +380,7 @@ func TestScenario11_DayOne(t *testing.T) {
 	if _, err := repoPath("api"); err != nil {
 		t.Fatal("repos.conf not written")
 	}
-	if len(slots()) != 2 || loadConfig().Checks["api"].Checks[0].Name != "lint" || loadConfig().PRFormat == "" || len(conventionLines("worker")) != 1 {
+	if len(slots()) != 2 || loadConfig().Checks["api"].Checks[0].Name != "lint" || loadConfig().PRFormat == "" || len(conventionLines("worker", "")) != 1 {
 		t.Fatalf("apply incomplete: slots=%d config=%+v", len(slots()), loadConfig())
 	}
 	if !fileExists(standardsPath()) || !fileExists(homePath("operator", "policy.md")) {

@@ -229,9 +229,9 @@ func kickoffPrompt(l *Lane) string {
 
 const resumePrompt = "Continue your lane. Handle any new Construct items first."
 
-// workerPrompt renders worker.md plus the workspace context.
-func workerPrompt() (string, error) {
-	p, err := renderRole("worker")
+// workerPrompt renders worker.md for a repo plus the workspace context.
+func workerPrompt(repo string) (string, error) {
+	p, err := renderRole("worker", repo)
 	if err != nil {
 		return "", err
 	}
@@ -259,7 +259,7 @@ func laneForLaunch(name string) (*Lane, error) {
 
 // workerArgs builds the claude arguments shared by every worker launch.
 func workerArgs(l *Lane, settings string) ([]string, error) {
-	prompt, err := workerPrompt()
+	prompt, err := workerPrompt(l.Repo)
 	if err != nil {
 		return nil, err
 	}
@@ -483,7 +483,7 @@ func cmdLaneWork(a Args) error {
 
 // operatorPrompt is operator.md, the conventions block, policy.md, then standards.md.
 func operatorPrompt() (string, error) {
-	p, err := renderRole("operator")
+	p, err := renderRole("operator", allRepos)
 	if err != nil {
 		return "", err
 	}

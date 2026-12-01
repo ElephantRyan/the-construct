@@ -87,13 +87,13 @@ func TestConventions(t *testing.T) {
 	if !strings.Contains(string(data), "## everyone\n- Use metric units\n- Second everyone rule\n") {
 		t.Fatalf("conventions file:\n%s", data)
 	}
-	if got := conventionLines("ci"); strings.Join(got, "|") != "- Use metric units|- Second everyone rule" {
+	if got := conventionLines("ci", ""); strings.Join(got, "|") != "- Use metric units|- Second everyone rule" {
 		t.Fatalf("ci lines %v", got)
 	}
-	if got := conventionLines("smith"); len(got) != 3 || got[2] != "- Flag missing tests" {
+	if got := conventionLines("smith", ""); len(got) != 3 || got[2] != "- Flag missing tests" {
 		t.Fatalf("smith lines %v", got)
 	}
-	if got := conventionLines("worker"); len(got) != 3 || got[2] != "- Prefer small commits" {
+	if got := conventionLines("worker", ""); len(got) != 3 || got[2] != "- Prefer small commits" {
 		t.Fatalf("worker lines %v", got)
 	}
 }
@@ -196,7 +196,7 @@ func TestRoleProposal(t *testing.T) {
 	if m, src := resolveModel("perf", ""); m != "haiku" || src != "agents/perf.md" {
 		t.Fatalf("model %s %s", m, src)
 	}
-	p, err := renderRole("perf")
+	p, err := renderRole("perf", "")
 	must(t, err)
 	if !strings.Contains(p, "You review for performance.") {
 		t.Fatalf("prompt %q", p)

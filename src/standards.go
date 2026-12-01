@@ -14,12 +14,14 @@ type Standard struct {
 	Title     string
 	Authority string
 	Section   string
+	Repo      string // "" applies everywhere
 }
 
 var (
 	stdSectionRe = regexp.MustCompile(`(?i)^# (default|learned) standards\s*$`)
 	stdRuleRe    = regexp.MustCompile(`^## (OS-\d+) — (.+)$`)
 	stdAuthRe    = regexp.MustCompile(`^authority:\s*(\S+)`)
+	stdRepoRe    = regexp.MustCompile(`^repo:\s*(\S+)`)
 )
 
 var validAuthorities = map[string]bool{"may-rule": true, "propose": true, "escalate": true}
@@ -40,6 +42,9 @@ func parseStandards(text string) []Standard {
 		}
 		if m := stdAuthRe.FindStringSubmatch(line); m != nil && len(out) > 0 && out[len(out)-1].Authority == "" {
 			out[len(out)-1].Authority = m[1]
+		}
+		if m := stdRepoRe.FindStringSubmatch(line); m != nil && len(out) > 0 && out[len(out)-1].Repo == "" {
+			out[len(out)-1].Repo = m[1]
 		}
 	}
 	return out
@@ -86,8 +91,8 @@ func setStandardAuthority(text, id, auth string) (string, error) {
 	return "", fmt.Errorf("%s has no authority: line", id)
 }
 
-// appendStandard adds OS-<max+1> under Learned, creating the section if missing.
-func appendStandard(text, title, rule, why, auth string) (string, string) {
+// appendStandard adds OS-<max+1> under Learned, creating the section if missing; repo scopes it to one repo.
+func appendStandard(text, title, rule, why, auth, repo string) (string, string) {
 	text = normalizeNewlines(text)
 	max := 0
 	for _, s := range parseStandards(text) {
@@ -107,7 +112,11 @@ func appendStandard(text, title, rule, why, auth string) (string, string) {
 	if !hasLearned {
 		b.WriteString("\n\n# Learned standards\n")
 	}
-	fmt.Fprintf(&b, "\n## %s — %s\nauthority: %s\n\n%s\n", id, title, auth, rule)
+	fmt.Fprintf(&b, "\n## %s — %s\nauthority: %s\n", id, title, auth)
+	if repo != "" {
+		fmt.Fprintf(&b, "repo: %s\n", repo)
+	}
+	fmt.Fprintf(&b, "\n%s\n", rule)
 	if why != "" {
 		fmt.Fprintf(&b, "\n**Why:** %s\n", why)
 	}
@@ -121,7 +130,8 @@ var (
 )
 
 // checkOperatorCitation verifies the citation kinds the program can check; anything else passes on trust.
-func checkOperatorCitation(cite string) error {
+// repo is the repo of the lane being answered; "" (a cross-lane decision) can't rest on a repo-scoped standard.
+func checkOperatorCitation(cite, repo string) error {
 	var problems []string
 	for _, id := range citeOSRe.FindAllString(cite, -1) {
 		s := findStandard(id)
@@ -130,6 +140,8 @@ func checkOperatorCitation(cite string) error {
 			problems = append(problems, id+" is not in operator/standards.md")
 		case s.Authority != "may-rule":
 			problems = append(problems, fmt.Sprintf("%s is %q: escalate to %s with it as your proposed answer", id, s.Authority, cfgUser()))
+		case s.Repo != "" && s.Repo != repo:
+			problems = append(problems, fmt.Sprintf("%s applies only to %s", id, s.Repo))
 		}
 	}
 	for _, m := range citeHouseRe.FindAllStringSubmatch(cite, -1) {
@@ -173,7 +185,7 @@ func checkHouseStyleSection(n string) error {
 }
 
 // resolveAuthor implements §13: who an answer or decision is attributed to.
-func resolveAuthor(isOp bool, by, cite, relayed string, relayedSet bool) (string, error) {
+func resolveAuthor(isOp bool, by, cite, relayed string, relayedSet bool, repo string) (string, error) {
 	if !isOp {
 		if relayedSet {
 			return "", errors.New("--relayed is only for Operator recording the human's words")
@@ -189,7 +201,7 @@ func resolveAuthor(isOp bool, by, cite, relayed string, relayedSet bool) (string
 	if cite == "" {
 		return "", errors.New("Operator needs --cite to decide on its own; if answered in chat, pass --relayed \"<their exact words>\"")
 	}
-	if err := checkOperatorCitation(cite); err != nil {
+	if err := checkOperatorCitation(cite, repo); err != nil {
 		return "", err
 	}
 	return "operator", nil

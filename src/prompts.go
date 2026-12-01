@@ -106,15 +106,15 @@ func templateVars(role string) map[string]string {
 	return vars
 }
 
-// renderRole renders a role's prompt and appends the conventions block.
-func renderRole(role string) (string, error) {
+// renderRole renders a role's prompt and appends the conventions block for work in repo ("" = unscoped only, allRepos = all, labeled).
+func renderRole(role, repo string) (string, error) {
 	text, err := rolePrompt(role)
 	if err != nil {
 		return "", err
 	}
 	_, body := splitFrontmatter(text)
 	out := strings.TrimRight(renderTemplate(body, templateVars(role)), "\n")
-	return out + conventionsBlock(role), nil
+	return out + conventionsBlock(role, repo), nil
 }
 
 // writePromptFile stores a rendered prompt for --append-system-prompt-file.

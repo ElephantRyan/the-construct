@@ -225,8 +225,8 @@ func ciEnv(lane string) []string {
 }
 
 // runCIAgent runs the ci agent headless and returns its report.
-func runCIAgent(dir, kickoff string, extraTools []string, addDirs []string, promptName string) (string, error) {
-	prompt, err := renderRole("ci")
+func runCIAgent(dir, repo, kickoff string, extraTools []string, addDirs []string, promptName string) (string, error) {
+	prompt, err := renderRole("ci", repo)
 	if err != nil {
 		return "", err
 	}
@@ -331,7 +331,7 @@ func ciJobLane(name string) error {
 	if err := runSetupSteps(l, rc, clone); err != nil {
 		return finish("error", "pod setup failed: "+err.Error(), "")
 	}
-	report, err := runCIAgent(l.Pod, ciKickoff(l, rc, clone, head), nil, nil, "ci-lane-"+name)
+	report, err := runCIAgent(l.Pod, l.Repo, ciKickoff(l, rc, clone, head), nil, nil, "ci-lane-"+name)
 	if err != nil {
 		return finish("error", err.Error(), "")
 	}
@@ -435,7 +435,7 @@ func ciJobDiscover(repo, _ string) error {
 	if k := cfgKnowledge(); k != "" {
 		dirs = append(dirs, k)
 	}
-	report, err := runCIAgent(clone, b.String(), []string{"Bash(make -n:*)"}, dirs, "ci-discover-"+repo)
+	report, err := runCIAgent(clone, repo, b.String(), []string{"Bash(make -n:*)"}, dirs, "ci-discover-"+repo)
 	if err != nil {
 		return appendEvent("ci.failed", map[string]any{"repo": repo, "summary": err.Error()})
 	}

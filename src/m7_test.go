@@ -14,7 +14,7 @@ func TestStandardsParsePromoteSet(t *testing.T) {
 	if len(ss) != 2 || ss[0].ID != "OS-1" || ss[0].Authority != "may-rule" || ss[1].Section != "default" || ss[1].Title != "Second" {
 		t.Fatalf("parsed %+v", ss)
 	}
-	text, id := appendStandard(sampleStandards, "Third", "rule three", "because", "propose")
+	text, id := appendStandard(sampleStandards, "Third", "rule three", "because", "propose", "")
 	if id != "OS-3" || !strings.Contains(text, "# Learned standards\n\n## OS-3 — Third\nauthority: propose\n\nrule three\n\n**Why:** because") {
 		t.Fatalf("appended %q", text)
 	}
@@ -22,7 +22,7 @@ func TestStandardsParsePromoteSet(t *testing.T) {
 	if ss[2].Section != "learned" {
 		t.Fatalf("section %+v", ss[2])
 	}
-	text2, id := appendStandard(text, "Fourth", "r4", "", "escalate")
+	text2, id := appendStandard(text, "Fourth", "r4", "", "escalate", "")
 	if id != "OS-4" || strings.Count(text2, "# Learned standards") != 1 {
 		t.Fatal("learned section duplicated")
 	}
@@ -42,32 +42,32 @@ func TestCitations(t *testing.T) {
 	t.Setenv("CONSTRUCT_HOUSE_STYLE", style)
 	must(t, writeRecord("decisions", "d-1", Decision{ID: "d-1", State: "active", Approved: true}))
 	must(t, writeRecord("decisions", "d-2", Decision{ID: "d-2", State: "active"}))
-	must(t, checkOperatorCitation("OS-1"))
-	wantErr(t, checkOperatorCitation("OS-2"), "escalate to ")
-	wantErr(t, checkOperatorCitation("OS-7"), "not in operator/standards.md")
-	must(t, checkOperatorCitation("house-style §4"))
-	must(t, checkOperatorCitation("house-style § 4"))
-	wantErr(t, checkOperatorCitation("house-style §7"), "no §7")
-	must(t, checkOperatorCitation("d-1"))
-	wantErr(t, checkOperatorCitation("d-2"), "isn't approved")
-	wantErr(t, checkOperatorCitation("d-3"), "no decision")
-	must(t, checkOperatorCitation("main/STANDARDS.md §2"))
+	must(t, checkOperatorCitation("OS-1", ""))
+	wantErr(t, checkOperatorCitation("OS-2", ""), "escalate to ")
+	wantErr(t, checkOperatorCitation("OS-7", ""), "not in operator/standards.md")
+	must(t, checkOperatorCitation("house-style §4", ""))
+	must(t, checkOperatorCitation("house-style § 4", ""))
+	wantErr(t, checkOperatorCitation("house-style §7", ""), "no §7")
+	must(t, checkOperatorCitation("d-1", ""))
+	wantErr(t, checkOperatorCitation("d-2", ""), "isn't approved")
+	wantErr(t, checkOperatorCitation("d-3", ""), "no decision")
+	must(t, checkOperatorCitation("main/STANDARDS.md §2", ""))
 }
 
 func TestResolveAuthor(t *testing.T) {
 	isolate(t)
 	writeFile(t, standardsPath(), sampleStandards)
-	if a, err := resolveAuthor(false, "", "", "", false); err != nil || a != "human" {
+	if a, err := resolveAuthor(false, "", "", "", false, ""); err != nil || a != "human" {
 		t.Fatalf("human: %s %v", a, err)
 	}
-	_, err := resolveAuthor(false, "", "", "yes", true)
+	_, err := resolveAuthor(false, "", "", "yes", true, "")
 	wantErr(t, err, "only for Operator")
-	if a, err := resolveAuthor(true, "", "", "yes please", true); err != nil || a != "human" {
+	if a, err := resolveAuthor(true, "", "", "yes please", true, ""); err != nil || a != "human" {
 		t.Fatalf("relayed: %s %v", a, err)
 	}
-	_, err = resolveAuthor(true, "operator", "", "", false)
+	_, err = resolveAuthor(true, "operator", "", "", false, "")
 	wantErr(t, err, "needs --cite")
-	if a, err := resolveAuthor(true, "", "OS-1", "", false); err != nil || a != "operator" {
+	if a, err := resolveAuthor(true, "", "OS-1", "", false, ""); err != nil || a != "operator" {
 		t.Fatalf("cite: %s %v", a, err)
 	}
 }

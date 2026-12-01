@@ -163,7 +163,7 @@ func TestSetupItemsAndApply(t *testing.T) {
 	if _, err := repoPath("api"); err != nil || len(slots()) != 2 {
 		t.Fatalf("repos/pods: %v %d", err, len(slots()))
 	}
-	if got := conventionLines("worker"); len(got) != 1 || got[0] != "- Use pnpm, not npm" {
+	if got := conventionLines("worker", ""); len(got) != 1 || got[0] != "- Use pnpm, not npm" {
 		t.Fatalf("conventions %v", got)
 	}
 	if s := findStandard("OS-10"); s == nil || s.Authority != "propose" || s.Title != "Tests with changes" {

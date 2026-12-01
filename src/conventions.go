@@ -7,33 +7,50 @@ import (
 
 func conventionsPath() string { return homePath("operator", "conventions.md") }
 
-// conventionLines returns the "-" lines that apply to a role (§15).
-func conventionLines(role string) []string {
+// allRepos asks conventionLines for every repo's scoped lines, labeled; Operator works across repos.
+const allRepos = "*"
+
+// conventionSection parses "## role" or "## role @ repo".
+func conventionSection(heading string) (role, repo string) {
+	role, repo, _ = strings.Cut(heading, "@")
+	return strings.TrimSpace(role), strings.TrimSpace(repo)
+}
+
+// conventionLines returns the "-" lines that apply to a role working in repo (§15).
+func conventionLines(role, repo string) []string {
 	data, err := os.ReadFile(conventionsPath())
 	if err != nil {
 		return nil
 	}
 	reviewer := role != "operator" && role != "worker" && role != "ci" && role != "setup"
-	section := ""
+	secRole, secRepo := "", ""
 	var out []string
 	for _, line := range splitLines(string(data)) {
 		t := strings.TrimSpace(line)
 		if strings.HasPrefix(t, "## ") {
-			section = strings.TrimSpace(t[3:])
+			secRole, secRepo = conventionSection(t[3:])
 			continue
 		}
 		if !strings.HasPrefix(t, "- ") {
 			continue
 		}
-		if section == "everyone" || (section == "reviewers" && reviewer) || section == role {
+		if !(secRole == "everyone" || (secRole == "reviewers" && reviewer) || secRole == role) {
+			continue
+		}
+		switch {
+		case secRepo == "":
+			out = append(out, t)
+		case repo == allRepos:
+			out = append(out, t+" (in "+secRepo+" only)")
+		case secRepo == repo:
 			out = append(out, t)
 		}
 	}
 	return out
 }
 
-func conventionsBlock(role string) string {
-	lines := conventionLines(role)
+func conventionsBlock(role, repo string) string {
+	lines := conventionLines(role, repo)
 	if len(lines) == 0 {
 		return ""
 	}
