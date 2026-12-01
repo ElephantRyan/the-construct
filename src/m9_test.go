@@ -68,7 +68,7 @@ func TestLaneReview(t *testing.T) {
 	calls := stubCalls(t, stub)
 	c := calls[len(calls)-1]
 	joined := strings.Join(c.Args, " ")
-	for _, want := range []string{"--permission-mode dontAsk", "Bash(git diff:*)", "--disallowedTools Edit,Write,NotebookEdit,MultiEdit,PowerShell", "--model claude-opus-5-5"} {
+	for _, want := range []string{"--permission-mode dontAsk", "Bash(git diff:*)", "--disallowedTools Edit,Write,NotebookEdit,PowerShell", "--model claude-opus-5-5"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("args missing %q: %s", want, joined)
 		}

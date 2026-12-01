@@ -64,7 +64,7 @@ func reviewerTools(role string) string {
 	return strings.Join(tools, ",")
 }
 
-const readOnlyDisallowed = "Edit,Write,NotebookEdit,MultiEdit,PowerShell"
+const readOnlyDisallowed = "Edit,Write,NotebookEdit,PowerShell"
 
 func cmdReview(a Args) error {
 	if err := refuseInWorker("review"); err != nil {
