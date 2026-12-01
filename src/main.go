@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 )
 
 // exitError carries a specific exit code out of a command.
@@ -29,11 +27,15 @@ func register(name, usage string, run func(Args) error) {
 
 func main() {
 	argv := os.Args[1:]
-	base := strings.ToLower(strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe"))
-	if base == "operator" {
+	if argv0IsOperator(os.Args[0]) {
 		argv = append([]string{"operator"}, argv...)
 	}
 	os.Exit(run(argv))
+}
+
+// argv0IsOperator lets the operator symlink, operator.exe or the operator.cmd shim dispatch to `construct operator`.
+func argv0IsOperator(arg0 string) bool {
+	return cmdName(arg0) == "operator"
 }
 
 func run(argv []string) int {
