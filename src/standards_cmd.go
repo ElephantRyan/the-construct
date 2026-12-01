@@ -50,7 +50,7 @@ func cmdStandards(a Args) error {
 	for _, s := range ss {
 		if s.Section != section {
 			section = s.Section
-			fmt.Printf("%s:\n", strings.Title(section))
+			fmt.Printf("%s standards:\n", section)
 		}
 		fmt.Printf("  %-6s %-9s %s\n", s.ID, s.Authority, s.Title)
 	}

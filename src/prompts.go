@@ -30,15 +30,13 @@ func isBuiltinRole(name string) bool {
 
 func addedRolesDir() string { return homePath("agents") }
 
-// allRoles lists built-in roles that ship a prompt plus roles added by approved proposals.
+// allRoles lists the built-in roles plus roles added by approved proposals.
 func allRoles() []string {
 	seen := map[string]bool{}
 	var out []string
 	for _, r := range builtinRoles {
-		if _, err := embedded.ReadFile("agents/" + r + ".md"); err == nil || r == "operator" || r == "worker" {
-			seen[r] = true
-			out = append(out, r)
-		}
+		seen[r] = true
+		out = append(out, r)
 	}
 	entries, _ := os.ReadDir(addedRolesDir())
 	var added []string
