@@ -5,8 +5,8 @@ import (
 	"os"
 )
 
-func inWorker() bool    { return os.Getenv("CONSTRUCT_LANE") != "" }
-func isOperator() bool  { return os.Getenv("CONSTRUCT_ROLE") == "operator" }
+func inWorker() bool     { return os.Getenv("CONSTRUCT_LANE") != "" }
+func isOperator() bool   { return os.Getenv("CONSTRUCT_ROLE") == "operator" }
 func workerLane() string { return os.Getenv("CONSTRUCT_LANE") }
 
 func refuseInWorker(what string) error {
