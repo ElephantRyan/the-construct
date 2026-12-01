@@ -27,6 +27,9 @@ func TestMain(m *testing.M) {
 		if err != nil {
 			panic(string(out))
 		}
+		if out, err := exec.Command("go", "build", "-o", filepath.Join(dir, "construct"+exe), ".").CombinedOutput(); err != nil {
+			panic(string(out))
+		}
 		data, _ := os.ReadFile(filepath.Join(dir, "claude"+exe))
 		_ = os.WriteFile(filepath.Join(dir, "gh"+exe), data, 0o755)
 		stubBinDir = dir
@@ -44,6 +47,11 @@ func useStubs(t *testing.T) string {
 	t.Setenv("STUB_DIR", dir)
 	t.Setenv("PATH", stubBinDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("CONSTRUCT_CLAUDE", "")
+	exe := ""
+	if runtime.GOOS == "windows" {
+		exe = ".exe"
+	}
+	t.Setenv("CONSTRUCT_BIN", filepath.Join(stubBinDir, "construct"+exe))
 	return dir
 }
 
