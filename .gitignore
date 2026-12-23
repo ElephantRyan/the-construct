@@ -1,2 +1,8 @@
 bin/
 *.exe
+
+# Development-only files
+.idea/
+BUILD_PROMPT.md
+DECISIONS.md
+BORROWED_IDEAS.md

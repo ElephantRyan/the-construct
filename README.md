@@ -66,7 +66,7 @@ go test ./...                                  # unit tests plus the end-to-end 
 GOOS=linux go vet ./... && GOOS=darwin go vet ./... && GOOS=windows go vet ./...
 ```
 
-The tests never call the real `claude` or `gh`. They build a small stub program and put it first on PATH. SPEC.md is the full specification, and DECISIONS.md records where the build had to interpret it.
+The tests never call the real `claude` or `gh`. They build a small stub program and put it first on PATH. SPEC.md is the full specification.
 
 ## License
 
