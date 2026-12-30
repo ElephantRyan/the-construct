@@ -9,7 +9,7 @@ func init() {
 	register("writable", "writable [add|rm <dir>]   list: any; change: H", cmdWritable)
 }
 
-// checkWritableDir applies the §12.3 refusals for a folder Operator may edit.
+// checkWritableDir applies the refusals for a folder Operator may edit.
 func checkWritableDir(dir string) (string, error) {
 	p := normPath(dir, "")
 	switch {

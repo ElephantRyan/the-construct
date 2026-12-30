@@ -143,7 +143,7 @@ func inTemp(p string) bool {
 	return false
 }
 
-// operatorWriteBlock implements §12.2; editTool adds the final allow-list check.
+// operatorWriteBlock returns why Operator may not write p, or ""; editTool adds the final allow-list check.
 func operatorWriteBlock(p string, editTool bool) string {
 	mem := memoryDir()
 	if within(p, mem) {
@@ -203,7 +203,7 @@ func stripPrefixes(words []string) []string {
 	return words
 }
 
-// operatorShellBlock implements §12.4.
+// operatorShellBlock returns why Operator may not run command (a git mutation or a write outside its allowed folders), or "".
 func operatorShellBlock(command, cwd string) string {
 	for _, seg := range tokenizeShell(command) {
 		var targets []string

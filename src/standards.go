@@ -184,7 +184,7 @@ func checkHouseStyleSection(n string) error {
 	return errors.New("house style has no §" + n)
 }
 
-// resolveAuthor implements §13: who an answer or decision is attributed to.
+// resolveAuthor decides who an answer or decision is attributed to.
 func resolveAuthor(isOp bool, by, cite, relayed string, relayedSet bool, repo string) (string, error) {
 	if !isOp {
 		if relayedSet {

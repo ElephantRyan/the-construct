@@ -2,7 +2,7 @@ package main
 
 import "strings"
 
-// tokenizeShell splits a POSIX command into segments of words (§12.4).
+// tokenizeShell splits a POSIX command into segments of words.
 // Unquoted ; & | and newlines end a segment; redirections become ">" / ">>" words followed by their target;
 // heredoc bodies and here-strings are skipped as data.
 func tokenizeShell(cmd string) [][]string {

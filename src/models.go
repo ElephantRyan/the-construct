@@ -10,7 +10,7 @@ func init() {
 	register("models", "models [set <role> <model> | unset <role>]   list: any; set/unset: H", cmdModels)
 }
 
-// resolveModel implements §17; it returns the model ("" = Claude Code's default) and where it came from.
+// resolveModel returns the model ("" = Claude Code's default) and where it came from.
 func resolveModel(role, override string) (string, string) {
 	if override != "" {
 		return override, "override"

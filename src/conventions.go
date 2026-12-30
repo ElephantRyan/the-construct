@@ -16,7 +16,7 @@ func conventionSection(heading string) (role, repo string) {
 	return strings.TrimSpace(role), strings.TrimSpace(repo)
 }
 
-// conventionLines returns the "-" lines that apply to a role working in repo (§15).
+// conventionLines returns the "-" lines that apply to a role working in repo.
 func conventionLines(role, repo string) []string {
 	data, err := os.ReadFile(conventionsPath())
 	if err != nil {

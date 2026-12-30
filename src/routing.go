@@ -13,7 +13,7 @@ func cleanGlob(p string) string {
 
 func hasWildcard(p string) bool { return strings.ContainsAny(p, "*?") }
 
-// globMatch implements §7: plain patterns match the path or anything beneath; ** crosses directories; * and ? stay in one segment.
+// globMatch matches routing patterns: plain patterns match the path or anything beneath; ** crosses directories; * and ? stay in one segment.
 func globMatch(pattern, path string) bool {
 	pattern, path = cleanGlob(pattern), cleanGlob(path)
 	if !hasWildcard(pattern) {

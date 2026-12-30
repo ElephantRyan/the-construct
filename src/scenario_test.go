@@ -1,6 +1,6 @@
 package main
 
-// The scenario harness (SPEC §27): each scenario drives the built construct binary end to end,
+// The scenario harness: each scenario drives the built construct binary end to end,
 // one process per command or hook, with claude and gh stubbed.
 
 import (
