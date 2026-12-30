@@ -19,7 +19,7 @@ func init() {
 	register("lane start", "lane start <lane> [--prompt \"…\"] [--attachable]   O/H", cmdLaneStart)
 	register("lane stop", "lane stop <lane>   O/H", cmdLaneStop)
 	register("lane run", "lane run <lane> [\"prompt\"]   O/H", cmdLaneRun)
-	register("lane work", "lane work <lane> [\"prompt\"]   H", cmdLaneWork)
+	register("lane work", "lane work <lane> [\"prompt\"] [--takeover]   H", cmdLaneWork)
 	register("operator", "operator [--model m] [args…]   H (also the `operator` command)", cmdOperator)
 }
 
@@ -399,7 +399,7 @@ func cmdLaneStop(a Args) error {
 		if x.Session == "" {
 			x.Session = sessionFromLog(x.Name)
 		}
-		x.PID = 0
+		x.PID, x.Mode = 0, ""
 		x.note("worker stopped")
 		fmt.Printf("Stopped %s\n", x.Name)
 		return nil
@@ -413,6 +413,9 @@ func cmdLaneRun(a Args) error {
 	l, err := laneForLaunch(a.Arg(0))
 	if err != nil {
 		return err
+	}
+	if busy := workerBusy(l); busy != "" {
+		return fmt.Errorf("%s has a running worker (%s); construct lane stop %s first", l.Name, busy, l.Name)
 	}
 	prepPod(l)
 	bin, err := claudeBin()
@@ -458,6 +461,9 @@ func cmdLaneWork(a Args) error {
 	if err != nil {
 		return err
 	}
+	if err := claimForWork(l, a.Bool("takeover")); err != nil {
+		return err
+	}
 	prepPod(l)
 	bin, err := claudeBin()
 	if err != nil {
@@ -479,6 +485,39 @@ func cmdLaneWork(a Args) error {
 	}
 	env := sessionEnv(map[string]string{"CONSTRUCT_LANE": l.Name, "CONSTRUCT_HOME": constructHome(), "PATH": pathWithBin()})
 	return handoff(bin, append([]string{bin}, args...), env, l.Pod)
+}
+
+// workerBusy names the session already driving the lane, or "" if none is.
+func workerBusy(l *Lane) string {
+	switch {
+	case l.PID > 0 && pidAlive(l.PID):
+		return fmt.Sprintf("headless worker, pid %d", l.PID)
+	case l.Mode == "bg" && l.Session != "":
+		return "background session " + l.Session
+	}
+	return ""
+}
+
+// claimForWork keeps two sessions from resuming one lane: it refuses while a worker runs, or with takeover stops it first.
+func claimForWork(l *Lane, takeover bool) error {
+	busy := workerBusy(l)
+	if busy == "" {
+		return nil
+	}
+	if !takeover {
+		return fmt.Errorf("%s has a running worker (%s); take it over with construct lane work %s --takeover", l.Name, busy, l.Name)
+	}
+	stopWorker(l)
+	if l.PID > 0 && pidAlive(l.PID) {
+		return fmt.Errorf("couldn't stop %s's worker (pid %d); stop it with construct lane stop %s and try again", l.Name, l.PID, l.Name)
+	}
+	return mutateLane(l.Name, func(x *Lane) error {
+		x.Session = firstNonEmpty(x.Session, sessionFromLog(x.Name))
+		x.PID, x.Mode = 0, ""
+		x.note("worker stopped for takeover")
+		l.Session = x.Session
+		return nil
+	})
 }
 
 // operatorPrompt is operator.md, the conventions block, policy.md, then standards.md.

@@ -147,6 +147,46 @@ func TestAttachableStart(t *testing.T) {
 	}
 }
 
+func TestWorkRefusesRunningWorker(t *testing.T) {
+	startableLane(t)
+	stub := useStubs(t)
+	t.Setenv("STUB_SLEEP", "30")
+	must(t, runCmd("lane", "start", "l1"))
+	l, _ := loadLane("l1")
+	t.Cleanup(func() { stopTree(l.PID) })
+	waitFor(t, "session in log", func() bool { return sessionFromLog("l1") != "" })
+
+	wantErr(t, runCmd("lane", "work", "l1"), "lane work l1 --takeover")
+	wantErr(t, runCmd("lane", "run", "l1"), "construct lane stop l1 first")
+	if n := len(stubCalls(t, stub)); n != 1 {
+		t.Fatalf("refusals must not launch claude; %d calls", n)
+	}
+
+	must(t, claimForWork(l, parseArgs([]string{"l1", "--takeover"}).Bool("takeover")))
+	if pidAlive(l.PID) {
+		t.Fatal("takeover should stop the worker")
+	}
+	got, _ := loadLane("l1")
+	if got.PID != 0 || got.Mode != "" || got.Session != "sess-123" || l.Session != "sess-123" {
+		t.Fatalf("after takeover %+v", got)
+	}
+	must(t, claimForWork(got, false))
+}
+
+func TestWorkRefusesBgSession(t *testing.T) {
+	startableLane(t)
+	useStubs(t)
+	must(t, runCmd("lane", "start", "l1", "--attachable"))
+	l, _ := loadLane("l1")
+	wantErr(t, claimForWork(l, false), "background session 1a2b3c4d")
+	must(t, runCmd("lane", "stop", "l1"))
+	l, _ = loadLane("l1")
+	if l.Mode != "" {
+		t.Fatalf("stop should clear the mode: %+v", l)
+	}
+	must(t, claimForWork(l, false))
+}
+
 func TestTailRendering(t *testing.T) {
 	isolate(t)
 	if got := renderedTail(logsPath("none.jsonl"), 5); len(got) != 0 {

@@ -4,7 +4,7 @@ import "strings"
 
 var boolFlags = map[string]bool{
 	"local": true, "abandon": true, "json": true, "yes": true, "watch": true, "all": true,
-	"attachable": true, "skip": true, "clear": true, "wait": true, "follow": true,
+	"attachable": true, "skip": true, "clear": true, "wait": true, "follow": true, "takeover": true,
 }
 
 type Args struct {
